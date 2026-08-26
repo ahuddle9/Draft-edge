@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0C120F">
+<title>DraftEdge</title>
+<style>
+  :root {
+    --bg:#0C120F; --surface:#141C17; --surface2:#1A2420; --line:#25322B;
+    --ink:#EFEDE3; --dim:#8C988F; --faint:#5C6862;
+    --steal:#D6F25F; --steal-ink:#151A05; --mine:#E8C468; --mine-ink:#1C1503; --reach:#E07A6B;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; }
+  button { font:inherit; border:none; background:none; color:inherit; cursor:pointer; }
+  input { font:inherit; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  #hdr { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top); }
+  .hdr-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 12px 8px; }
+  .brand { font-size:16px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
+  .brand em { font-style:normal; color:var(--steal); }
+  #status { font-size:12px; color:var(--dim); }
+  .hbtn { height:36px; padding:0 12px; border-radius:8px; font-size:14px; font-weight:600;
+    background:var(--surface2); border:1px solid var(--line); color:var(--ink); }
+  .hbtn:disabled { color:var(--faint); }
+  .hbtn.armed { background:var(--reach); color:#1A0703; }
+  .search-wrap { padding:0 12px 8px; }
+  #search { width:100%; height:44px; padding:0 12px; border-radius:12px; font-size:16px;
+    background:var(--surface); border:1px solid var(--line); color:var(--ink); outline:none; }
+  #search::placeholder { color:var(--faint); }
+  .chips { display:flex; align-items:center; gap:6px; overflow-x:auto; padding:0 12px 8px; }
+  .chip { height:32px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:700; flex-shrink:0;
+    background:var(--surface); color:var(--dim); border:1px solid var(--line); }
+  .chip.on-pos { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .chip.on-view { background:var(--steal); color:var(--steal-ink); border-color:var(--steal); }
+  .chip-div { width:1px; height:20px; background:var(--line); flex-shrink:0; margin:0 4px; }
+
+  #sweepbar { display:none; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 12px; background:var(--surface); border-bottom:1px solid var(--line); font-size:12px; color:var(--dim); }
+  #sweepbar b { color:var(--ink); }
+  #sweepbar .hbtn { height:32px; font-size:12px; font-weight:700; }
+
+  .colkey { display:flex; padding:6px 12px; font-size:10px; text-transform:uppercase; font-weight:700;
+    color:var(--faint); letter-spacing:.08em; }
+  .colkey .c1 { flex:1; } .colkey .c2, .colkey .c3 { width:48px; text-align:right; }
+  .colkey .c4 { width:56px; text-align:right; padding-right:4px; } .colkey .c5 { width:96px; }
+
+  #list { padding-bottom:112px; }
+  .tierbreak { display:flex; align-items:center; gap:8px; padding:12px 12px 4px; }
+  .tierbreak span { font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:.14em; color:var(--faint); }
+  .tierbreak i { flex:1; height:1px; background:var(--line); }
+  .rowwrap { padding:4px 12px; }
+  .row { display:flex; align-items:center; border-radius:12px; padding:8px;
+    background:var(--surface); border:1px solid var(--line); }
+  .row.gonerow { background:transparent; border-color:transparent; opacity:.55; }
+  .row.gonerow.minerow { opacity:1; }
+  .p-main { flex:1; min-width:0; }
+  .p-name-line { display:flex; align-items:center; gap:6px; }
+  .pos-tag { font-size:10px; font-weight:900; width:24px; text-align:center; border-radius:4px;
+    border:1px solid var(--line); flex-shrink:0; }
+  .p-name { font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .p-name.struck { text-decoration:line-through; }
+  .mine-tag { font-size:10px; font-weight:900; padding:0 4px; border-radius:4px; background:var(--mine); color:var(--mine-ink); }
+  .p-sub { font-size:11px; color:var(--faint); padding-left:32px; }
+  .c-sheet { width:48px; text-align:right; font-size:14px; font-weight:700; }
+  .c-sheet.na { color:var(--faint); font-weight:400; }
+  .c-espn { width:48px; text-align:right; font-size:14px; color:var(--dim); }
+  .c-edge { width:56px; display:flex; justify-content:flex-end; padding-right:4px; }
+  .edge { font-size:12px; font-weight:900; padding:2px 6px; border-radius:4px; color:var(--dim); }
+  .edge.hot { background:var(--steal); color:var(--steal-ink); }
+  .edge.neg { color:var(--reach); }
+  .tag-free { font-size:10px; font-weight:900; padding:2px 6px; border-radius:4px; color:var(--steal); border:1px solid var(--steal); }
+  .tag-fade { font-size:10px; font-weight:900; padding:2px 6px; border-radius:4px; color:var(--reach); border:1px solid var(--line); }
+  .dot { color:var(--faint); font-size:12px; }
+  .acts { width:96px; display:flex; justify-content:flex-end; gap:6px; flex-shrink:0; }
+  .abtn { height:40px; width:40px; border-radius:8px; font-size:16px; font-weight:900; }
+  .abtn.x { background:var(--surface2); color:var(--dim); border:1px solid var(--line); }
+  .abtn.star { background:var(--mine); color:var(--mine-ink); }
+  .abtn.star-ghost { background:transparent; color:var(--mine); border:1px solid var(--line); }
+  .backbtn { height:36px; padding:0 12px; border-radius:8px; font-size:12px; font-weight:700;
+    background:var(--surface2); color:var(--ink); border:1px solid var(--line); }
+  .empty { padding:40px 16px; text-align:center; font-size:14px; color:var(--dim); }
+
+  #teambar { position:fixed; bottom:0; left:0; right:0; z-index:30; background:var(--bg);
+    border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  #teamtoggle { width:100%; display:flex; align-items:center; justify-content:space-between; padding:12px 16px; }
+  #teamtoggle .t1 { font-weight:900; font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  #teamtoggle .t1 em { font-style:normal; color:var(--mine); }
+  #teamtoggle .t2 { font-size:12px; color:var(--dim); }
+  #teamlist { max-height:256px; overflow-y:auto; padding:0 16px 16px; display:none; }
+  .trow { display:flex; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); }
+  .trow .tn { font-size:14px; font-weight:600; }
+  .trow .tn .pp { font-size:10px; font-weight:900; margin-right:8px; }
+  .trow .tn .tm { color:var(--faint); font-weight:400; }
+  .trow .rm { font-size:12px; font-weight:700; padding:4px 8px; border-radius:6px; color:var(--dim); border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div id="hdr">
+  <div class="hdr-row">
+    <div>
+      <div class="brand">Draft<em>Edge</em></div>
+      <div id="status" class="num"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0">
+      <button id="undo" class="hbtn">Undo</button>
+      <button id="reset" class="hbtn">Reset</button>
+    </div>
+  </div>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search name or team…" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+</div>
+<div id="sweepbar"><div id="sweepmsg"></div><button id="sweepundo" class="hbtn">Undo</button></div>
+<div class="colkey"><div class="c1">Player</div><div class="c2">Sheet</div><div class="c3">ESPN</div><div class="c4">Edge</div><div class="c5"></div></div>
+<div id="list"></div>
+<div id="teambar">
+  <button id="teamtoggle">
+    <span class="t1">My team <em id="teamcount">(0)</em></span>
+    <span class="t2 num" id="teamsummary"></span>
+  </button>
+  <div id="teamlist"></div>
+</div>
+
+<script>
+const PLAYERS = [{"id":0,"n":"Jahmyr Gibbs","t":"DET","p":"RB","tier":"S","er":1.1,"mr":1,"bye":6},{"id":1,"n":"Bijan Robinson","t":"ATL","p":"RB","tier":"S","er":1.9,"mr":2,"bye":11},{"id":2,"n":"Ja'Marr Chase","t":"CIN","p":"WR","tier":"S","er":3.0,"mr":3,"bye":6},{"id":3,"n":"Puka Nacua","t":"LAR","p":"WR","tier":"S","er":4.1,"mr":4,"bye":11},{"id":4,"n":"Jaxon Smith-Njigba","t":"SEA","p":"WR","tier":"A","er":5.6,"mr":5,"bye":11},{"id":5,"n":"Christian McCaffrey","t":"SF","p":"RB","tier":"A","er":6.1,"mr":6,"bye":8},{"id":6,"n":"Amon-Ra St. Brown","t":"DET","p":"WR","tier":"A","er":6.9,"mr":8,"bye":6},{"id":7,"n":"Jonathan Taylor","t":"IND","p":"RB","tier":"A","er":9.0,"mr":7,"bye":13},{"id":8,"n":"CeeDee Lamb","t":"DAL","p":"WR","tier":"A","er":9.8,"mr":9,"bye":14},{"id":9,"n":"James Cook","t":"BUF","p":"RB","tier":"B","er":9.8,"mr":12,"bye":7},{"id":10,"n":"Justin Jefferson","t":"MIN","p":"WR","tier":"B","er":11.0,"mr":11,"bye":6},{"id":11,"n":"Chase Brown","t":"CIN","p":"RB","tier":"B","er":12.1,"mr":20,"bye":6},{"id":12,"n":"Devon Achane","t":"MIA","p":"RB","tier":"B","er":13.1,"mr":10,"bye":6},{"id":13,"n":"Omarion Hampton","t":"LAC","p":"RB","tier":"B","er":14.0,"mr":22,"bye":7},{"id":14,"n":"Saquon Barkley","t":"PHI","p":"RB","tier":"B","er":14.4,"mr":18,"bye":10},{"id":15,"n":"Kenneth Walker","t":"KC","p":"RB","tier":"B","er":15.0,"mr":21,"bye":5},{"id":16,"n":"Drake London","t":"ATL","p":"WR","tier":"B","er":18.9,"mr":14,"bye":11},{"id":17,"n":"Derrick Henry","t":"BAL","p":"RB","tier":"B","er":19.1,"mr":19,"bye":13},{"id":18,"n":"Ashton Jeanty","t":"LV","p":"RB","tier":"C","er":19.6,"mr":13,"bye":13},{"id":19,"n":"Brock Bowers","t":"LV","p":"TE","tier":"C","er":20.4,"mr":24,"bye":13},{"id":20,"n":"Malik Nabers","t":"NYG","p":"WR","tier":"C","er":20.6,"mr":29,"bye":8},{"id":21,"n":"A.J. Brown","t":"NE","p":"WR","tier":"C","er":21.4,"mr":28,"bye":11},{"id":22,"n":"Nico Collins","t":"HOU","p":"WR","tier":"C","er":21.8,"mr":25,"bye":8},{"id":23,"n":"George Pickens","t":"DAL","p":"WR","tier":"C","er":24.5,"mr":32,"bye":14},{"id":24,"n":"Rashee Rice","t":"KC","p":"WR","tier":"C","er":24.6,"mr":16,"bye":5},{"id":25,"n":"Chris Olave","t":"NO","p":"WR","tier":"C","er":25.9,"mr":26,"bye":8},{"id":26,"n":"Trey McBride","t":"ARI","p":"TE","tier":"C","er":27.2,"mr":17,"bye":14},{"id":27,"n":"DeVonta Smith","t":"PHI","p":"WR","tier":"D","er":29.8,"mr":35,"bye":10},{"id":28,"n":"Breece Hall","t":"NYJ","p":"RB","tier":"D","er":30.4,"mr":23,"bye":13},{"id":29,"n":"Jeremiyah Love","t":"ARI","p":"RB","tier":"D","er":31.4,"mr":15,"bye":14},{"id":30,"n":"Kyren Williams","t":"LAR","p":"RB","tier":"D","er":31.6,"mr":38,"bye":11},{"id":31,"n":"Javonte Williams","t":"DAL","p":"RB","tier":"D","er":32.5,"mr":31,"bye":14},{"id":32,"n":"Zay Flowers","t":"BAL","p":"WR","tier":"D","er":33.0,"mr":34,"bye":13},{"id":33,"n":"Tee Higgins","t":"CIN","p":"WR","tier":"D","er":34.0,"mr":46,"bye":6},{"id":34,"n":"Jaylen Waddle","t":"DEN","p":"WR","tier":"D","er":34.6,"mr":47,"bye":10},{"id":35,"n":"Josh Jacobs","t":"GB","p":"RB","tier":"D","er":37.1,"mr":30,"bye":11},{"id":36,"n":"Ladd McConkey","t":"LAC","p":"WR","tier":"D","er":38.4,"mr":44,"bye":7},{"id":37,"n":"Emeka Egbuka","t":"TB","p":"WR","tier":"D","er":38.8,"mr":42,"bye":10},{"id":38,"n":"Josh Allen","t":"BUF","p":"QB","tier":"D","er":39.0,"mr":36,"bye":7},{"id":39,"n":"Colston Loveland","t":"CHI","p":"TE","tier":"D","er":40.0,"mr":49,"bye":10},{"id":40,"n":"Travis Etienne","t":"NO","p":"RB","tier":"E","er":41.8,"mr":37,"bye":8},{"id":41,"n":"Garrett Wilson","t":"NYJ","p":"WR","tier":"E","er":41.9,"mr":27,"bye":13},{"id":42,"n":"Tetairoa McMillan","t":"CAR","p":"WR","tier":"E","er":41.9,"mr":33,"bye":5},{"id":43,"n":"Bucky Irving","t":"TB","p":"RB","tier":"E","er":45.5,"mr":41,"bye":10},{"id":44,"n":"Cam Skattebo","t":"NYG","p":"RB","tier":"E","er":45.9,"mr":40,"bye":8},{"id":45,"n":"D'Andre Swift","t":"CHI","p":"RB","tier":"E","er":46.1,"mr":60,"bye":10},{"id":46,"n":"Bhayshul Tuten","t":"JAX","p":"RB","tier":"E","er":48.2,"mr":59,"bye":7},{"id":47,"n":"Davante Adams","t":"LAR","p":"WR","tier":"E","er":48.6,"mr":43,"bye":11},{"id":48,"n":"David Montgomery","t":"HOU","p":"RB","tier":"E","er":49.5,"mr":61,"bye":8},{"id":49,"n":"Quinshon Judkins","t":"CLE","p":"RB","tier":"E","er":50.0,"mr":39,"bye":11},{"id":50,"n":"Luther Burden","t":"CHI","p":"WR","tier":"E","er":50.0,"mr":53,"bye":10},{"id":51,"n":"Terry McLaurin","t":"WAS","p":"WR","tier":"F","er":51.2,"mr":45,"bye":7},{"id":52,"n":"Jameson Williams","t":"DET","p":"WR","tier":"F","er":51.6,"mr":51,"bye":6},{"id":53,"n":"Jadarian Price","t":"SEA","p":"RB","tier":"F","er":54.2,"mr":62,"bye":11},{"id":54,"n":"Rome Odunze","t":"CHI","p":"WR","tier":"F","er":55.6,"mr":48,"bye":10},{"id":55,"n":"Lamar Jackson","t":"BAL","p":"QB","tier":"F","er":55.8,"mr":56,"bye":13},{"id":56,"n":"Carnell Tate","t":"TEN","p":"WR","tier":"F","er":57.4,"mr":54,"bye":9},{"id":57,"n":"Mike Evans","t":"SF","p":"WR","tier":"F","er":57.8,"mr":76,"bye":8},{"id":58,"n":"Tyler Warren","t":"IND","p":"TE","tier":"F","er":59.0,"mr":50,"bye":13},{"id":59,"n":"Brian Thomas","t":"JAX","p":"WR","tier":"F","er":59.5,"mr":80,"bye":7},{"id":60,"n":"DJ Moore","t":"BUF","p":"WR","tier":"G","er":60.8,"mr":52,"bye":7},{"id":61,"n":"TreVeyon Henderson","t":"NE","p":"RB","tier":"G","er":61.4,"mr":63,"bye":11},{"id":62,"n":"Christian Watson","t":"GB","p":"WR","tier":"G","er":61.5,"mr":77,"bye":11},{"id":63,"n":"Marvin Harrison","t":"ARI","p":"WR","tier":"G","er":62.2,"mr":67,"bye":14},{"id":64,"n":"Jaylen Warren","t":"PIT","p":"RB","tier":"G","er":63.8,"mr":96,"bye":9},{"id":65,"n":"Parker Washington","t":"JAX","p":"WR","tier":"G","er":65.1,"mr":69,"bye":7},{"id":66,"n":"Drake Maye","t":"NE","p":"QB","tier":"G","er":69.0,"mr":57,"bye":11},{"id":67,"n":"Jayden Daniels","t":"WAS","p":"QB","tier":"G","er":69.8,"mr":55,"bye":7},{"id":68,"n":"Joe Burrow","t":"CIN","p":"QB","tier":"G","er":70.8,"mr":74,"bye":6},{"id":69,"n":"Rhamondre Stevenson","t":"NE","p":"RB","tier":"G","er":72.0,"mr":64,"bye":11},{"id":70,"n":"Jonathon Brooks","t":"CAR","p":"RB","tier":"G","er":74.2,"mr":100,"bye":5},{"id":71,"n":"Caleb Williams","t":"CHI","p":"QB","tier":"G","er":75.9,"mr":87,"bye":10},{"id":72,"n":"Tucker Kraft","t":"GB","p":"TE","tier":"G","er":77.4,"mr":102,"bye":11},{"id":73,"n":"Jalen Hurts","t":"PHI","p":"QB","tier":"G","er":79.1,"mr":58,"bye":10},{"id":74,"n":"Tony Pollard","t":"TEN","p":"RB","tier":"G","er":79.2,"mr":98,"bye":9},{"id":75,"n":"Michael Pittman","t":"PIT","p":"WR","tier":"G","er":80.5,"mr":66,"bye":9},{"id":76,"n":"Jordan Addison","t":"MIN","p":"WR","tier":"G","er":81.5,"mr":89,"bye":6},{"id":77,"n":"Chris Godwin","t":"TB","p":"WR","tier":"G","er":82.0,"mr":128,"bye":10},{"id":78,"n":"DK Metcalf","t":"PIT","p":"WR","tier":"G","er":82.5,"mr":68,"bye":9},{"id":79,"n":"Quentin Johnston","t":"LAC","p":"WR","tier":"H","er":82.9,"mr":113,"bye":7},{"id":80,"n":"Makai Lemon","t":"PHI","p":"WR","tier":"H","er":83.2,"mr":126,"bye":10},{"id":81,"n":"J.K. Dobbins","t":"DEN","p":"RB","tier":"H","er":84.2,"mr":106,"bye":10},{"id":82,"n":"Sam LaPorta","t":"DET","p":"TE","tier":"H","er":85.0,"mr":73,"bye":6},{"id":83,"n":"Stefon Diggs","t":"WAS","p":"WR","tier":"H","er":86.5,"mr":125,"bye":7},{"id":84,"n":"Trevor Lawrence","t":"JAX","p":"QB","tier":"H","er":87.8,"mr":82,"bye":7},{"id":85,"n":"Courtland Sutton","t":"DEN","p":"WR","tier":"H","er":88.0,"mr":65,"bye":10},{"id":86,"n":"RJ Harvey","t":"DEN","p":"RB","tier":"H","er":89.4,"mr":123,"bye":10},{"id":87,"n":"Justin Herbert","t":"LAC","p":"QB","tier":"H","er":89.9,"mr":94,"bye":7},{"id":88,"n":"Michael Wilson","t":"ARI","p":"WR","tier":"H","er":90.5,"mr":79,"bye":14},{"id":89,"n":"Rico Dowdle","t":"PIT","p":"RB","tier":"H","er":91.2,"mr":97,"bye":9},{"id":90,"n":"Jordan Mason","t":"MIN","p":"RB","tier":"H","er":92.8,"mr":121,"bye":6},{"id":91,"n":"Dak Prescott","t":"DAL","p":"QB","tier":"H","er":92.8,"mr":83,"bye":14},{"id":92,"n":"Alec Pierce","t":"IND","p":"WR","tier":"H","er":93.5,"mr":70,"bye":13},{"id":93,"n":"Kyle Pitts","t":"ATL","p":"TE","tier":"H","er":93.9,"mr":71,"bye":11},{"id":94,"n":"Harold Fannin","t":"CLE","p":"TE","tier":"H","er":93.9,"mr":72,"bye":11},{"id":95,"n":"Rachaad White","t":"WAS","p":"RB","tier":"I","er":94.1,"mr":109,"bye":7},{"id":96,"n":"Josh Downs","t":"IND","p":"WR","tier":"I","er":95.5,"mr":114,"bye":13},{"id":97,"n":"Chuba Hubbard","t":"CAR","p":"RB","tier":"I","er":96.1,"mr":101,"bye":5},{"id":98,"n":"Wan'Dale Robinson","t":"TEN","p":"WR","tier":"I","er":98.4,"mr":88,"bye":9},{"id":99,"n":"Blake Corum","t":"LAR","p":"RB","tier":"I","er":99.5,"mr":122,"bye":11},{"id":100,"n":"KC Concepcion","t":"CLE","p":"WR","tier":"I","er":99.5,"mr":127,"bye":11},{"id":101,"n":"Jacory Croskey-Merritt","t":"WAS","p":"RB","tier":"I","er":99.6,"mr":108,"bye":7},{"id":102,"n":"Brock Purdy","t":"SF","p":"QB","tier":"I","er":103.6,"mr":85,"bye":8},{"id":103,"n":"George Kittle","t":"SF","p":"TE","tier":"I","er":104.6,"mr":103,"bye":8},{"id":104,"n":"Jordyn Tyson","t":"NO","p":"WR","tier":"I","er":105.4,"mr":152,"bye":8},{"id":105,"n":"Bo Nix","t":"DEN","p":"QB","tier":"I","er":107.1,"mr":84,"bye":10},{"id":106,"n":"De'Zhaun Stribling","t":"SF","p":"WR","tier":"I","er":107.4,"mr":130,"bye":8},{"id":107,"n":"Jaxson Dart","t":"NYG","p":"QB","tier":"J","er":108.0,"mr":75,"bye":8},{"id":108,"n":"Patrick Mahomes","t":"KC","p":"QB","tier":"J","er":108.1,"mr":95,"bye":5},{"id":109,"n":"Jayden Reed","t":"GB","p":"WR","tier":"J","er":108.5,"mr":92,"bye":11},{"id":110,"n":"Kenneth Gainwell","t":"TB","p":"RB","tier":"J","er":109.0,"mr":99,"bye":10},{"id":111,"n":"Xavier Worthy","t":"KC","p":"WR","tier":"J","er":109.2,"mr":93,"bye":5},{"id":112,"n":"Kyle Monangai","t":"CHI","p":"RB","tier":"J","er":111.5,"mr":107,"bye":10},{"id":113,"n":"Matthew Stafford","t":"LAR","p":"QB","tier":"J","er":113.5,"mr":86,"bye":11},{"id":114,"n":"Matthew Golden","t":"GB","p":"WR","tier":"J","er":115.4,"mr":78,"bye":11},{"id":115,"n":"Jared Goff","t":"DET","p":"QB","tier":"J","er":115.4,"mr":136,"bye":6},{"id":116,"n":"Deebo Samuel","t":"SF","p":"WR","tier":"J","er":116.0,"mr":115,"bye":8},{"id":117,"n":"Kyler Murray","t":"MIN","p":"QB","tier":"J","er":117.5,"mr":134,"bye":6},{"id":118,"n":"Mike Washington Jr.","t":"LV","p":"RB","tier":"J","er":119.0,"mr":167,"bye":13},{"id":119,"n":"Jakobi Meyers","t":"JAX","p":"WR","tier":"J","er":120.9,"mr":81,"bye":7},{"id":120,"n":"Aaron Jones","t":"MIN","p":"RB","tier":"J","er":121.1,"mr":116,"bye":6},{"id":121,"n":"Travis Kelce","t":"KC","p":"TE","tier":"J","er":122.9,"mr":105,"bye":5},{"id":122,"n":"Romeo Doubs","t":"NE","p":"WR","tier":"J","er":123.2,"mr":129,"bye":11},{"id":123,"n":"Travis Hunter","t":"JAX","p":"WR","tier":"J","er":123.5,"mr":91,"bye":7},{"id":124,"n":"Jalen Coker","t":"CAR","p":"WR","tier":"J","er":124.0,"mr":132,"bye":5},{"id":125,"n":"Jake Ferguson","t":"DAL","p":"TE","tier":"K","er":128.1,"mr":110,"bye":14},{"id":126,"n":"Denzel Boston","t":"CLE","p":"WR","tier":"K","er":128.9,"mr":144,"bye":11},{"id":127,"n":"Dalton Kincaid","t":"BUF","p":"TE","tier":"K","er":131.4,"mr":118,"bye":7},{"id":128,"n":"Baker Mayfield","t":"TB","p":"QB","tier":"K","er":131.9,"mr":150,"bye":10},{"id":129,"n":"Isaiah Likely","t":"NYG","p":"TE","tier":"K","er":132.0,"mr":117,"bye":8},{"id":130,"n":"Chris Rodriguez","t":"JAX","p":"RB","tier":"K","er":132.9,"mr":141,"bye":7},{"id":131,"n":"Tyler Shough","t":"NO","p":"QB","tier":"K","er":134.8,"mr":135,"bye":8},{"id":132,"n":"Dallas Goedert","t":"PHI","p":"TE","tier":"K","er":136.5,"mr":104,"bye":10},{"id":133,"n":"Woody Marks","t":"HOU","p":"RB","tier":"K","er":137.4,"mr":124,"bye":8},{"id":134,"n":"Mark Andrews","t":"BAL","p":"TE","tier":"K","er":138.0,"mr":111,"bye":13},{"id":135,"n":"Malik Willis","t":"MIA","p":"QB","tier":"K","er":138.6,"mr":151,"bye":6},{"id":136,"n":"Khalil Shakir","t":"BUF","p":"WR","tier":"K","er":138.8,"mr":90,"bye":7},{"id":137,"n":"Jonah Coleman","t":"DEN","p":"RB","tier":"K","er":138.9,"mr":156,"bye":10},{"id":138,"n":"Jordan Love","t":"GB","p":"QB","tier":"K","er":140.1,"mr":198,"bye":11},{"id":139,"n":"Tyler Allgeier","t":"ARI","p":"RB","tier":"K","er":141.0,"mr":143,"bye":14},{"id":140,"n":"Rashid Shaheed","t":"SEA","p":"WR","tier":"K","er":141.6,"mr":133,"bye":11},{"id":141,"n":"Keaton Mitchell","t":"LAC","p":"RB","tier":"K","er":142.9,"mr":154,"bye":7},{"id":142,"n":"Tank Bigsby","t":"PHI","p":"RB","tier":"K","er":147.0,"mr":157,"bye":10},{"id":143,"n":"Keenan Allen","t":"IND","p":"WR","tier":"K","er":149.8,"mr":162,"bye":13},{"id":144,"n":"Juwan Johnson","t":"NO","p":"TE","tier":"K","er":151.1,"mr":160,"bye":8},{"id":145,"n":"Omar Cooper Jr.","t":"NYJ","p":"WR","tier":"K","er":151.5,"mr":209,"bye":13},{"id":146,"n":"Jalen McMillan","t":"TB","p":"WR","tier":"K","er":151.8,"mr":146,"bye":10},{"id":147,"n":"Brenton Strange","t":"JAX","p":"TE","tier":"K","er":153.4,"mr":194,"bye":7},{"id":148,"n":"Chig Okonkwo","t":"WAS","p":"TE","tier":"K","er":154.0,"mr":216,"bye":7},{"id":149,"n":"C.J. Stroud","t":"HOU","p":"QB","tier":"K","er":158.4,"mr":199,"bye":8},{"id":150,"n":"Tre Tucker","t":"LV","p":"WR","tier":"K","er":159.0,"mr":153,"bye":13},{"id":151,"n":"Sam Darnold","t":"SEA","p":"QB","tier":"K","er":159.8,"mr":200,"bye":11},{"id":152,"n":"Daniel Jones","t":"IND","p":"QB","tier":"K","er":161.2,"mr":137,"bye":13},{"id":153,"n":"Cam Ward","t":"TEN","p":"QB","tier":"K","er":161.4,"mr":219,"bye":9},{"id":154,"n":"Isiah Pacheco","t":"DET","p":"RB","tier":"K","er":161.8,"mr":155,"bye":6},{"id":155,"n":"Hunter Henry","t":"NE","p":"TE","tier":"K","er":162.5,"mr":120,"bye":11},{"id":156,"n":"MarShawn Lloyd","t":"GB","p":"RB","tier":"K","er":162.6,"mr":196,"bye":11},{"id":157,"n":"Dylan Sampson","t":"CLE","p":"RB","tier":"K","er":165.1,"mr":166,"bye":11},{"id":158,"n":"Oronde Gadsden","t":"LAC","p":"TE","tier":"K","er":165.8,"mr":291,"bye":7},{"id":159,"n":"Dalton Schultz","t":"HOU","p":"TE","tier":"K","er":167.2,"mr":207,"bye":8},{"id":160,"n":"Zach Charbonnet","t":"SEA","p":"RB","tier":"K","er":167.5,"mr":138,"bye":11},{"id":161,"n":"Bryce Young","t":"CAR","p":"QB","tier":"K","er":167.6,"mr":218,"bye":5},{"id":162,"n":"Kenyon Sadiq","t":"NYJ","p":"TE","tier":"K","er":169.8,"mr":119,"bye":13},{"id":163,"n":"T.J. Hockenson","t":"MIN","p":"TE","tier":"L","er":170.1,"mr":112,"bye":6},{"id":164,"n":"Tyjae Spears","t":"TEN","p":"RB","tier":"L","er":170.8,"mr":140,"bye":9},{"id":165,"n":"Kayshon Boutte","t":"HOU","p":"WR","tier":"L","er":171.2,"mr":210,"bye":11},{"id":166,"n":"AJ Barner","t":"SEA","p":"TE","tier":"L","er":171.5,"mr":217,"bye":11},{"id":167,"n":"Tyrone Tracy","t":"NYG","p":"RB","tier":"L","er":172.0,"mr":168,"bye":8},{"id":168,"n":"Brian Robinson","t":"ATL","p":"RB","tier":"L","er":172.6,"mr":142,"bye":11},{"id":169,"n":"Tre Harris","t":"LAC","p":"WR","tier":"L","er":173.6,"mr":204,"bye":7},{"id":170,"n":"Caleb Douglas","t":"MIA","p":"WR","tier":"L","er":175.3,"mr":148,"bye":6},{"id":171,"n":"Jalen Nailor","t":"LV","p":"WR","tier":"L","er":176.6,"mr":161,"bye":13},{"id":172,"n":"Alvin Kamara","t":"NO","p":"RB","tier":"L","er":179.5,"mr":139,"bye":8},{"id":173,"n":"Sean Tucker","t":"TB","p":"RB","tier":"L","er":180.3,"mr":247,"bye":10},{"id":174,"n":"Ja'Kobi Lane","t":"BAL","p":"WR","tier":"L","er":181.0,"mr":197,"bye":13},{"id":175,"n":"Kaytron Allen","t":"WAS","p":"RB","tier":"L","er":182.5,"mr":240,"bye":7},{"id":176,"n":"Nicholas Singleton","t":"TEN","p":"RB","tier":"L","er":184.4,"mr":241,"bye":9},{"id":177,"n":"Darnell Mooney","t":"NYG","p":"WR","tier":"L","er":185.1,"mr":273,"bye":8},{"id":178,"n":"Antonio Williams","t":"WAS","p":"WR","tier":"L","er":185.8,"mr":232,"bye":7},{"id":179,"n":"Ryan Flournoy","t":"DAL","p":"WR","tier":"L","er":186.5,"mr":205,"bye":14},{"id":180,"n":"Malik Washington","t":"MIA","p":"WR","tier":"L","er":187.0,"mr":211,"bye":6},{"id":181,"n":"Terrance Ferguson","t":"LAR","p":"TE","tier":"L","er":187.4,"mr":159,"bye":11},{"id":182,"n":"Tank Dell","t":"HOU","p":"WR","tier":"L","er":188.5,"mr":131,"bye":8},{"id":183,"n":"Cyrus Allen","t":"KC","p":"WR","tier":"L","er":188.9,"mr":null,"bye":null},{"id":184,"n":"Emmett Johnson","t":"KC","p":"RB","tier":"L","er":189.3,"mr":244,"bye":5},{"id":185,"n":"Zachariah Branch","t":"ATL","p":"WR","tier":"L","er":190.0,"mr":208,"bye":11},{"id":186,"n":"Calvin Ridley","t":"TEN","p":"WR","tier":"L","er":190.0,"mr":147,"bye":9},{"id":187,"n":"Demond Claiborne","t":"MIN","p":"RB","tier":"L","er":192.7,"mr":242,"bye":6},{"id":188,"n":"Chris Brooks","t":"GB","p":"RB","tier":"L","er":193.5,"mr":250,"bye":11},{"id":189,"n":"Germie Bernard","t":"PIT","p":"WR","tier":"L","er":194.5,"mr":202,"bye":9},{"id":190,"n":"Devin Singletary","t":"NYG","p":"RB","tier":"L","er":194.5,"mr":null,"bye":null},{"id":191,"n":"Jerry Jeudy","t":"CLE","p":"WR","tier":"L","er":194.6,"mr":145,"bye":11},{"id":192,"n":"Braelon Allen","t":"NYJ","p":"RB","tier":"L","er":195.9,"mr":193,"bye":13},{"id":193,"n":"Brashard Smith","t":"KC","p":"RB","tier":"L","er":196.0,"mr":null,"bye":null},{"id":194,"n":"Ray Davis","t":"BUF","p":"RB","tier":"L","er":196.0,"mr":158,"bye":7},{"id":195,"n":"Jauan Jennings","t":"MIN","p":"WR","tier":"L","er":196.4,"mr":203,"bye":6},{"id":196,"n":"Gunnar Helm","t":"TEN","p":"TE","tier":"L","er":197.0,"mr":215,"bye":9},{"id":197,"n":"Najee Harris","t":"NYG","p":"RB","tier":"L","er":197.2,"mr":277,"bye":8},{"id":198,"n":"Aaron Rodgers","t":"PIT","p":"QB","tier":"L","er":197.4,"mr":269,"bye":9},{"id":199,"n":"Isaac TeSlaa","t":"DET","p":"WR","tier":"L","er":198.1,"mr":252,"bye":6},{"id":200,"n":"David Njoku","t":"LAC","p":"TE","tier":"L","er":200.0,"mr":290,"bye":7},{"id":201,"n":"Jacoby Brissett","t":"ARI","p":"QB","tier":"L","er":200.9,"mr":220,"bye":14},{"id":202,"n":"Jaydon Blue","t":"DAL","p":"RB","tier":"L","er":201.0,"mr":239,"bye":14},{"id":203,"n":"Kimani Vidal","t":"LAC","p":"RB","tier":"L","er":203.5,"mr":214,"bye":7},{"id":204,"n":"Elijah Sarratt","t":"BAL","p":"WR","tier":"L","er":203.6,"mr":null,"bye":null},{"id":205,"n":"Chris Bell","t":"MIA","p":"WR","tier":"L","er":203.6,"mr":231,"bye":6},{"id":206,"n":"Pat Freiermuth","t":"PIT","p":"TE","tier":"L","er":204.6,"mr":206,"bye":9},{"id":207,"n":"Adonai Mitchell","t":"NYJ","p":"WR","tier":"L","er":205.4,"mr":149,"bye":13},{"id":208,"n":"Troy Franklin","t":"DEN","p":"WR","tier":"L","er":205.6,"mr":null,"bye":null},{"id":209,"n":"Greg Dulcich","t":"MIA","p":"TE","tier":"L","er":207.4,"mr":258,"bye":6},{"id":210,"n":"Ollie Gordon II","t":"MIA","p":"RB","tier":"L","er":208.8,"mr":222,"bye":6},{"id":211,"n":"Cade Otton","t":"TB","p":"TE","tier":"L","er":210.0,"mr":260,"bye":10},{"id":212,"n":"Jordan James","t":"SF","p":"RB","tier":"L","er":211.7,"mr":212,"bye":8},{"id":213,"n":"Fernando Mendoza","t":"LV","p":"QB","tier":"L","er":212.2,"mr":268,"bye":13},{"id":214,"n":"Eli Stowers","t":"PHI","p":"TE","tier":"L","er":212.3,"mr":null,"bye":null},{"id":215,"n":"Malachi Fields","t":"NYG","p":"WR","tier":"L","er":212.6,"mr":284,"bye":8},{"id":216,"n":"Geno Smith","t":"NYJ","p":"QB","tier":"L","er":212.6,"mr":267,"bye":13},{"id":217,"n":"Elic Ayomanor","t":"TEN","p":"WR","tier":"L","er":212.7,"mr":null,"bye":null},{"id":218,"n":"Dontayvion Wicks","t":"PHI","p":"WR","tier":"L","er":214.3,"mr":164,"bye":10},{"id":219,"n":"Darius Slayton","t":"NYG","p":"WR","tier":"L","er":215.0,"mr":229,"bye":8},{"id":220,"n":"Ted Hurst","t":"TB","p":"WR","tier":"L","er":215.0,"mr":272,"bye":10},{"id":221,"n":"Calvin Austin","t":"NYG","p":"WR","tier":"L","er":215.0,"mr":null,"bye":null},{"id":222,"n":"Kaelon Black","t":"SF","p":"RB","tier":"L","er":215.5,"mr":213,"bye":8},{"id":223,"n":"Keon Coleman","t":"BUF","p":"WR","tier":"L","er":215.6,"mr":234,"bye":7},{"id":224,"n":"Adam Randall","t":"BAL","p":"RB","tier":"L","er":216.0,"mr":243,"bye":13},{"id":225,"n":"Pat Bryant","t":"DEN","p":"WR","tier":"L","er":216.4,"mr":253,"bye":10},{"id":226,"n":"Luke McCaffrey","t":"WAS","p":"WR","tier":"L","er":216.5,"mr":null,"bye":null},{"id":227,"n":"Jack Bech","t":"LV","p":"WR","tier":"L","er":217.1,"mr":264,"bye":13},{"id":228,"n":"Charlie Kolar","t":"LAC","p":"TE","tier":"L","er":217.3,"mr":null,"bye":null},{"id":229,"n":"Chimere Dike","t":"TEN","p":"WR","tier":"M","er":219.0,"mr":null,"bye":null},{"id":230,"n":"Jaylin Noel","t":"HOU","p":"WR","tier":"M","er":219.1,"mr":165,"bye":8},{"id":231,"n":"Ty Johnson","t":"BUF","p":"RB","tier":"M","er":219.3,"mr":225,"bye":7},{"id":232,"n":"Christian Kirk","t":"SF","p":"WR","tier":"M","er":219.4,"mr":null,"bye":null},{"id":233,"n":"Justice Hill","t":"BAL","p":"RB","tier":"M","er":220.1,"mr":195,"bye":13},{"id":234,"n":"Tyquan Thornton","t":"KC","p":"WR","tier":"M","er":220.7,"mr":233,"bye":5},{"id":235,"n":"James Conner","t":"ARI","p":"RB","tier":"M","er":221.1,"mr":248,"bye":14},{"id":236,"n":"Tez Johnson","t":"TB","p":"WR","tier":"M","er":221.7,"mr":null,"bye":null},{"id":237,"n":"Bryce Lance","t":"NO","p":"WR","tier":"M","er":222.0,"mr":null,"bye":null},{"id":238,"n":"Tory Horton","t":"SEA","p":"WR","tier":"M","er":222.0,"mr":271,"bye":11},{"id":239,"n":"Tua Tagovailoa","t":"ATL","p":"QB","tier":"M","er":222.9,"mr":296,"bye":11},{"id":240,"n":"DJ Giddens","t":"IND","p":"RB","tier":"M","er":223.8,"mr":251,"bye":13},{"id":241,"n":"Skyler Bell","t":"BUF","p":"WR","tier":"M","er":223.8,"mr":null,"bye":null},{"id":242,"n":"Kendre Miller","t":"NO","p":"RB","tier":"M","er":224.0,"mr":281,"bye":8},{"id":243,"n":"Samaje Perine","t":"CIN","p":"RB","tier":"M","er":224.2,"mr":223,"bye":6},{"id":244,"n":"George Holani","t":"SEA","p":"RB","tier":"M","er":225.0,"mr":246,"bye":11},{"id":245,"n":"Emanuel Wilson","t":"SEA","p":"RB","tier":"M","er":225.2,"mr":265,"bye":11},{"id":246,"n":"Isaiah Davis","t":"NYJ","p":"RB","tier":"M","er":225.7,"mr":226,"bye":13},{"id":247,"n":"Cedric Tillman","t":"CLE","p":"WR","tier":"M","er":226.0,"mr":null,"bye":null},{"id":248,"n":"Max Klare","t":"LAR","p":"TE","tier":"M","er":227.7,"mr":null,"bye":null},{"id":249,"n":"Devaughn Vele","t":"NO","p":"WR","tier":"M","er":227.8,"mr":201,"bye":8},{"id":250,"n":"Rashod Bateman","t":"BAL","p":"WR","tier":"M","er":228.3,"mr":163,"bye":13},{"id":251,"n":"Mike Gesicki","t":"CIN","p":"TE","tier":"M","er":229.5,"mr":292,"bye":6},{"id":252,"n":"Isaac Guerendo","t":"SF","p":"RB","tier":"M","er":230.0,"mr":null,"bye":null},{"id":253,"n":"Cooper Kupp","t":"SEA","p":"WR","tier":"M","er":232.0,"mr":224,"bye":11},{"id":254,"n":"Andrei Iosivas","t":"CIN","p":"WR","tier":"M","er":233.0,"mr":294,"bye":6},{"id":255,"n":"Seth McGowan","t":"IND","p":"RB","tier":"M","er":235.0,"mr":280,"bye":13},{"id":256,"n":"Evan Engram","t":"DEN","p":"TE","tier":"M","er":235.1,"mr":289,"bye":10},{"id":257,"n":"Kaleb Johnson","t":"PIT","p":"RB","tier":"M","er":235.5,"mr":283,"bye":9},{"id":258,"n":"Eli Raridon","t":"NE","p":"TE","tier":"M","er":235.8,"mr":null,"bye":null},{"id":259,"n":"Colby Parkinson","t":"LAR","p":"TE","tier":"M","er":237.3,"mr":null,"bye":null},{"id":260,"n":"Brandon Aiyuk","t":"SF","p":"WR","tier":"M","er":237.4,"mr":null,"bye":null},{"id":261,"n":"Hollywood Brown","t":"PHI","p":"WR","tier":"M","er":238.0,"mr":null,"bye":null},{"id":262,"n":"Shedeur Sanders","t":"CLE","p":"QB","tier":"M","er":238.2,"mr":null,"bye":null},{"id":263,"n":"Xavier Legette","t":"CAR","p":"WR","tier":"M","er":238.5,"mr":227,"bye":5},{"id":264,"n":"Jaylen Wright","t":"MIA","p":"RB","tier":"M","er":239.0,"mr":221,"bye":6},{"id":265,"n":"Michael Penix","t":"ATL","p":"QB","tier":"M","er":240.2,"mr":null,"bye":null},{"id":266,"n":"Devin Neal","t":"NO","p":"RB","tier":"M","er":240.5,"mr":null,"bye":null},{"id":267,"n":"Deshaun Watson","t":"CLE","p":"QB","tier":"M","er":241.5,"mr":270,"bye":11},{"id":268,"n":"Mack Hollins","t":"NE","p":"WR","tier":"M","er":242.5,"mr":null,"bye":null},{"id":269,"n":"LeQuint Allen","t":"JAX","p":"RB","tier":"M","er":243.2,"mr":245,"bye":7},{"id":270,"n":"Trey Benson","t":"","p":"RB","tier":"M","er":243.7,"mr":null,"bye":null},{"id":271,"n":"Konata Mumpfield","t":"LAR","p":"WR","tier":"M","er":244.0,"mr":null,"bye":null},{"id":272,"n":"Jake Tonges","t":"SF","p":"TE","tier":"M","er":244.3,"mr":null,"bye":null},{"id":273,"n":"Trevor Etienne","t":"CAR","p":"RB","tier":"M","er":244.5,"mr":279,"bye":5},{"id":274,"n":"Olamide Zaccheaus","t":"ATL","p":"WR","tier":"M","er":245.0,"mr":null,"bye":null},{"id":275,"n":"Kirk Cousins","t":"LV","p":"QB","tier":"M","er":245.0,"mr":null,"bye":null},{"id":276,"n":"Carson Beck","t":"ARI","p":"QB","tier":"M","er":245.4,"mr":null,"bye":null},{"id":277,"n":"Tyreek Hill","t":"","p":"WR","tier":"M","er":246.8,"mr":null,"bye":null},{"id":278,"n":"Darren Waller","t":"CAR","p":"TE","tier":"M","er":248.5,"mr":259,"bye":5},{"id":279,"n":"Darnell Washington","t":"PIT","p":"TE","tier":"M","er":248.8,"mr":null,"bye":null},{"id":280,"n":"Theo Johnson","t":"NYG","p":"TE","tier":"M","er":249.2,"mr":null,"bye":null},{"id":281,"n":"Joshua Palmer","t":"BUF","p":"WR","tier":"M","er":252.7,"mr":null,"bye":null},{"id":282,"n":"Mason Taylor","t":"NYJ","p":"TE","tier":"M","er":252.8,"mr":null,"bye":null},{"id":283,"n":"Anthony Richardson","t":"IND","p":"QB","tier":"M","er":253.0,"mr":null,"bye":null},{"id":284,"n":"Michael Mayer","t":"LV","p":"TE","tier":"M","er":255.9,"mr":293,"bye":13},{"id":285,"n":"J.J. McCarthy","t":"MIN","p":"QB","tier":"M","er":258.2,"mr":null,"bye":null},{"id":286,"n":"Jaylin Lane","t":"WAS","p":"WR","tier":"M","er":258.5,"mr":null,"bye":null},{"id":287,"n":"Mac Jones","t":"SF","p":"QB","tier":"M","er":258.8,"mr":null,"bye":null},{"id":288,"n":"Justin Fields","t":"KC","p":"QB","tier":"M","er":262.0,"mr":null,"bye":null},{"id":289,"n":"Ty Simpson","t":"LAR","p":"QB","tier":"M","er":266.3,"mr":null,"bye":null},{"id":290,"n":"Malik Davis","t":"DAL","p":"RB","tier":"M","er":266.8,"mr":null,"bye":null},{"id":291,"n":"Elijah Arroyo","t":"SEA","p":"TE","tier":"M","er":267.7,"mr":null,"bye":null},{"id":292,"n":"Dawson Knox","t":"BUF","p":"TE","tier":"M","er":269.7,"mr":null,"bye":null},{"id":293,"n":"Cole Kmet","t":"CHI","p":"TE","tier":"M","er":270.3,"mr":null,"bye":null},{"id":294,"n":"Dont'e Thornton Jr.","t":"LV","p":"WR","tier":"M","er":271.5,"mr":null,"bye":null},{"id":295,"n":"Oscar Delp","t":"NO","p":"TE","tier":"M","er":272.5,"mr":null,"bye":null},{"id":296,"n":"Isaiah Bond","t":"CLE","p":"WR","tier":"M","er":272.5,"mr":null,"bye":null},{"id":297,"n":"Ja'Tavion Sanders","t":"CAR","p":"TE","tier":"M","er":275.7,"mr":null,"bye":null},{"id":298,"n":"Jalen Tolbert","t":"MIA","p":"WR","tier":"M","er":280.0,"mr":230,"bye":6},{"id":299,"n":"Treylon Burks","t":"WAS","p":"WR","tier":"M","er":281.7,"mr":null,"bye":null},{"id":300,"n":"Kendrick Bourne","t":"ARI","p":"WR","tier":"M","er":282.0,"mr":null,"bye":null},{"id":301,"n":"Noah Gray","t":"KC","p":"TE","tier":"M","er":283.7,"mr":null,"bye":null},{"id":302,"n":"Marvin Mims","t":"DEN","p":"WR","tier":"M","er":284.0,"mr":261,"bye":10},{"id":303,"n":"Zavion Thomas","t":"CHI","p":"WR","tier":"M","er":284.8,"mr":null,"bye":null},{"id":304,"n":"Emari Demercado","t":"KC","p":"RB","tier":"N","er":286.5,"mr":249,"bye":5},{"id":305,"n":"Kyle Williams","t":"NE","p":"WR","tier":"N","er":289.0,"mr":null,"bye":null},{"id":306,"n":"Justin Joly","t":"DEN","p":"TE","tier":"N","er":290.3,"mr":null,"bye":null},{"id":307,"n":"Jahan Dotson","t":"ATL","p":"WR","tier":"N","er":291.0,"mr":228,"bye":11},{"id":308,"n":"Jerome Ford","t":"WAS","p":"RB","tier":"N","er":291.0,"mr":null,"bye":null},{"id":309,"n":"Tahj Brooks","t":"CIN","p":"RB","tier":"N","er":292.0,"mr":278,"bye":6},{"id":310,"n":"Drew Allar","t":"PIT","p":"QB","tier":"N","er":292.5,"mr":null,"bye":null},{"id":311,"n":"Noah Fant","t":"NO","p":"TE","tier":"N","er":293.7,"mr":null,"bye":null},{"id":312,"n":"Jarquez Hunter","t":"LAR","p":"RB","tier":"N","er":294.0,"mr":null,"bye":null},{"id":313,"n":"Cade Klubnik","t":"NYJ","p":"QB","tier":"N","er":294.5,"mr":null,"bye":null},{"id":314,"n":"Jaleel McLaughlin","t":"DEN","p":"RB","tier":"N","er":295.0,"mr":null,"bye":null},{"id":315,"n":"Audric Estime","t":"NO","p":"RB","tier":"N","er":296.0,"mr":null,"bye":null},{"id":316,"n":"Luke Musgrave","t":"GB","p":"TE","tier":"N","er":297.3,"mr":null,"bye":null},{"id":317,"n":"Will Shipley","t":"PHI","p":"RB","tier":"N","er":298.0,"mr":266,"bye":10},{"id":318,"n":"Tutu Atwell","t":"MIA","p":"WR","tier":"N","er":299.7,"mr":295,"bye":6},{"id":319,"n":"Kareem Hunt","t":"","p":"RB","tier":"N","er":300.0,"mr":null,"bye":null},{"id":320,"n":"Jameis Winston","t":"NYG","p":"QB","tier":"N","er":303.3,"mr":null,"bye":null},{"id":321,"n":"Tyler Higbee","t":"LAR","p":"TE","tier":"N","er":304.0,"mr":null,"bye":null},{"id":322,"n":"Jordan Whittington","t":"LAR","p":"WR","tier":"N","er":305.0,"mr":null,"bye":null},{"id":323,"n":"Marcus Mariota","t":"WAS","p":"QB","tier":"N","er":305.3,"mr":null,"bye":null},{"id":324,"n":"DeMario Douglas","t":"NE","p":"WR","tier":"N","er":306.0,"mr":274,"bye":11},{"id":325,"n":"Luke Schoonmaker","t":"DAL","p":"TE","tier":"N","er":310.3,"mr":null,"bye":null},{"id":326,"n":"Eli Heidenreich","t":"PIT","p":"RB","tier":"O","er":311.0,"mr":null,"bye":null},{"id":327,"n":"Brenen Thompson","t":"LAC","p":"WR","tier":"O","er":312.0,"mr":null,"bye":null},{"id":328,"n":"Jawhar Jordan","t":"HOU","p":"RB","tier":"O","er":316.0,"mr":282,"bye":8},{"id":329,"n":"Savion Williams","t":"GB","p":"WR","tier":"O","er":317.0,"mr":275,"bye":11},{"id":330,"n":"Xavier Hutchinson","t":"HOU","p":"WR","tier":"O","er":320.0,"mr":263,"bye":8},{"id":331,"n":"Kevin Coleman Jr.","t":"MIA","p":"WR","tier":"O","er":321.0,"mr":null,"bye":null},{"id":332,"n":"KaVontae Turpin","t":"DAL","p":"WR","tier":"O","er":323.0,"mr":262,"bye":14},{"id":333,"n":"Kalif Raymond","t":"CHI","p":"WR","tier":"O","er":324.0,"mr":null,"bye":null},{"id":334,"n":"Joe Flacco","t":"CIN","p":"QB","tier":"O","er":325.0,"mr":null,"bye":null},{"id":335,"n":"Nick Westbrook-Ikhine","t":"IND","p":"WR","tier":"O","er":326.0,"mr":null,"bye":null},{"id":336,"n":"Ashton Dulin","t":"IND","p":"WR","tier":"O","er":327.0,"mr":null,"bye":null},{"id":337,"n":"Devontez Walker","t":"BAL","p":"WR","tier":"O","er":331.0,"mr":null,"bye":null},{"id":338,"n":"Dameon Pierce","t":"PHI","p":"RB","tier":"O","er":332.0,"mr":null,"bye":null},{"id":339,"n":"Roman Wilson","t":"PIT","p":"WR","tier":"O","er":337.0,"mr":null,"bye":null},{"id":340,"n":"Dyami Brown","t":"WAS","p":"WR","tier":"O","er":338.0,"mr":null,"bye":null},{"id":341,"n":"Greg Dortch","t":"DET","p":"WR","tier":"O","er":339.0,"mr":null,"bye":null},{"id":342,"n":"Demarcus Robinson","t":"SF","p":"WR","tier":"O","er":340.0,"mr":null,"bye":null},{"id":343,"n":"Theo Wease Jr.","t":"MIA","p":"WR","tier":"O","er":341.0,"mr":null,"bye":null},{"id":344,"n":"Riley Leonard","t":"IND","p":"QB","tier":"O","er":342.0,"mr":null,"bye":null},{"id":345,"n":"Mo Alie-Cox","t":"IND","p":"TE","tier":"O","er":343.0,"mr":null,"bye":null},{"id":346,"n":"Gardner Minshew","t":"ARI","p":"QB","tier":"O","er":344.0,"mr":null,"bye":null},{"id":347,"n":"DeAndre Hopkins","t":"","p":"WR","tier":"O","er":345.0,"mr":null,"bye":null},{"id":348,"n":"Taysom Hill","t":"","p":"TE","tier":"O","er":346.0,"mr":null,"bye":null},{"id":349,"n":"Tyrod Taylor","t":"GB","p":"QB","tier":"O","er":347.0,"mr":null,"bye":null},{"id":350,"n":"JuJu Smith-Schuster","t":"","p":"WR","tier":"O","er":348.0,"mr":null,"bye":null},{"id":351,"n":"Zonovan Knight","t":"ARI","p":"RB","tier":"O","er":349.0,"mr":null,"bye":null},{"id":352,"n":"Raheim Sanders","t":"CLE","p":"RB","tier":"O","er":350.0,"mr":null,"bye":null},{"id":353,"n":"Phil Mafah","t":"DAL","p":"RB","tier":null,"er":null,"mr":276,"bye":14}];
+
+const POS_COLOR = { QB:"#C08BE0", RB:"#6FCF97", WR:"#6FB2E0", TE:"#E0A96F" };
+const KEY = "draft-arb-2026";
+
+let S = { taken:{}, mine:{}, history:[], query:"", pos:"ALL", view:"board", teamOpen:false, resetArmed:false };
+let resetTimer = null;
+
+// ---- persistence (real browser: localStorage) ----
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); S.taken = s.taken||{}; S.mine = s.mine||{}; S.history = s.history||[]; }
+  } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ taken:S.taken, mine:S.mine, history:S.history })); } catch (e) {}
+}
+
+// ---- helpers ----
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const normName = s => s.toLowerCase().replace(/[.'’-]/g,"").replace(/\s+/g," ");
+const effEspn = p => p.mr == null ? 310 : p.mr;
+const effSheet = p => p.er == null ? 320 : p.er;
+const delta = p => Math.round(effEspn(p) - effSheet(p));
+
+function markTaken(id) { S.taken[id] = true; S.history.push({ id, kind:"taken" }); save(); render(); }
+function markMine(id) { S.taken[id] = true; S.mine[id] = true; S.history.push({ id, kind:"mine" }); save(); render(); }
+function unmark(id) { delete S.taken[id]; delete S.mine[id]; S.history = S.history.filter(h => h.id !== id); save(); render(); }
+function undo() {
+  const last = S.history.pop();
+  if (!last) return;
+  delete S.taken[last.id];
+  if (last.kind === "mine") delete S.mine[last.id];
+  save(); render();
+}
+function doReset() {
+  if (!S.resetArmed) {
+    S.resetArmed = true; renderHeader();
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { S.resetArmed = false; renderHeader(); }, 2500);
+    return;
+  }
+  S.taken = {}; S.mine = {}; S.history = []; S.resetArmed = false; save(); render();
+}
+
+function currentRows() {
+  const q = normName(S.query);
+  let list = PLAYERS;
+  if (S.pos !== "ALL") list = list.filter(p => p.p === S.pos);
+  if (q) list = list.filter(p => normName(p.n).includes(q) || (p.t && p.t.toLowerCase().includes(q)));
+  if (S.view === "gone") return list.filter(p => S.taken[p.id]).sort((a,b) => effSheet(a) - effSheet(b));
+  list = list.filter(p => !S.taken[p.id]);
+  if (S.view === "sweep") return [...list].sort((a,b) => effEspn(a) - effEspn(b) || effSheet(a) - effSheet(b));
+  if (S.view === "steals") return list.filter(p => effSheet(p) <= 260).sort((a,b) => delta(b) - delta(a) || effSheet(a) - effSheet(b));
+  return [...list].sort((a,b) => effSheet(a) - effSheet(b));
+}
+
+// ---- render ----
+function renderHeader() {
+  const n = S.history.length;
+  document.getElementById("status").textContent = n + " picks in · Rd " + (Math.floor(n/10)+1) + "." + (n%10+1) + " on the clock";
+  document.getElementById("undo").disabled = !n;
+  const r = document.getElementById("reset");
+  r.textContent = S.resetArmed ? "Sure?" : "Reset";
+  r.className = "hbtn" + (S.resetArmed ? " armed" : "");
+}
+function renderChips() {
+  const posChips = ["ALL","QB","RB","WR","TE"].map(p =>
+    '<button class="chip' + (S.pos===p ? " on-pos" : "") + '" data-pos="' + p + '">' + p + '</button>').join("");
+  const viewChips = [["board","Board"],["steals","Steals"],["sweep","Sweep"],["gone","Taken"]].map(([v,l]) =>
+    '<button class="chip' + (S.view===v ? " on-view" : "") + '" data-view="' + v + '">' + l + '</button>').join("");
+  document.getElementById("chips").innerHTML = posChips + '<div class="chip-div"></div>' + viewChips;
+}
+function renderSweepBar() {
+  const bar = document.getElementById("sweepbar");
+  if (S.view !== "sweep") { bar.style.display = "none"; return; }
+  bar.style.display = "flex";
+  const last = S.history.length ? PLAYERS.find(p => p.id === S.history[S.history.length-1].id) : null;
+  document.getElementById("sweepmsg").innerHTML = last
+    ? 'Marked: <b>' + esc(last.n) + '</b>'
+    : 'ESPN draft order — tap a row to mark taken.';
+  document.getElementById("sweepundo").style.display = last ? "" : "none";
+}
+function edgeHtml(p) {
+  if (p.er == null) return '<span class="tag-fade">FADE</span>';
+  if (p.mr == null) return p.er <= 250 ? '<span class="tag-free">FREE</span>' : '<span class="dot">·</span>';
+  const d = delta(p);
+  const cls = d >= 12 ? "edge hot" : (d <= -12 ? "edge neg" : "edge");
+  return '<span class="' + cls + '">' + (d > 0 ? "+" + d : d) + '</span>';
+}
+function renderList() {
+  const rows = currentRows();
+  if (!rows.length) {
+    document.getElementById("list").innerHTML = '<div class="empty">' +
+      (S.view === "gone" ? "No one marked taken yet." : "No matches — clear the search or filters.") + '</div>';
+    return;
+  }
+  const q = normName(S.query);
+  let html = "", prevTier = null;
+  for (const p of rows) {
+    if (S.view === "board" && !q && p.tier && p.tier !== prevTier) {
+      html += '<div class="tierbreak"><span>Tier ' + esc(p.tier) + '</span><i></i></div>';
+    }
+    prevTier = p.tier;
+    const isMine = !!S.mine[p.id];
+    const gone = S.view === "gone";
+    let acts;
+    if (gone) acts = '<button class="backbtn" data-act="back" data-id="' + p.id + '">Put back</button>';
+    else if (S.view === "sweep") acts = '<button class="abtn star-ghost" data-act="mine" data-id="' + p.id + '">★</button>';
+    else acts = '<button class="abtn x" data-act="taken" data-id="' + p.id + '">✕</button>' +
+                '<button class="abtn star" data-act="mine" data-id="' + p.id + '">★</button>';
+    html += '<div class="rowwrap"><div class="row' + (gone ? " gonerow" : "") + (isMine ? " minerow" : "") + '"' +
+      (S.view === "sweep" ? ' data-sweep="' + p.id + '"' : "") + '>' +
+      '<div class="p-main"><div class="p-name-line">' +
+        '<span class="pos-tag" style="color:' + (POS_COLOR[p.p]||"#8C988F") + '">' + p.p + '</span>' +
+        '<span class="p-name' + (gone && !isMine ? " struck" : "") + '">' + esc(p.n) + '</span>' +
+        (isMine ? '<span class="mine-tag">MINE</span>' : "") +
+      '</div><div class="p-sub">' + esc(p.t || "FA") + (p.bye ? " · Bye " + p.bye : "") +
+        (p.er == null ? " · not on your sheet" : "") + '</div></div>' +
+      '<div class="c-sheet num' + (p.er == null ? " na" : "") + '">' + (p.er == null ? "—" : Math.round(p.er)) + '</div>' +
+      '<div class="c-espn num">' + (p.mr == null ? "—" : p.mr) + '</div>' +
+      '<div class="c-edge">' + edgeHtml(p) + '</div>' +
+      '<div class="acts">' + acts + '</div>' +
+    '</div></div>';
+  }
+  document.getElementById("list").innerHTML = html;
+}
+function renderTeam() {
+  const team = PLAYERS.filter(p => S.mine[p.id]).sort((a,b) => effSheet(a) - effSheet(b));
+  const c = { QB:0, RB:0, WR:0, TE:0 };
+  team.forEach(p => { c[p.p] = (c[p.p]||0) + 1; });
+  document.getElementById("teamcount").textContent = "(" + team.length + ")";
+  document.getElementById("teamsummary").textContent =
+    "QB " + c.QB + " · RB " + c.RB + " · WR " + c.WR + " · TE " + c.TE + " " + (S.teamOpen ? "▾" : "▴");
+  const tl = document.getElementById("teamlist");
+  tl.style.display = S.teamOpen ? "block" : "none";
+  tl.innerHTML = team.length
+    ? team.map(p => '<div class="trow"><div class="tn"><span class="pp" style="color:' + (POS_COLOR[p.p]||"#8C988F") + '">' + p.p + '</span>' +
+        esc(p.n) + ' <span class="tm">· ' + esc(p.t) + (p.bye ? " (" + p.bye + ")" : "") + '</span></div>' +
+        '<button class="rm" data-act="back" data-id="' + p.id + '">Remove</button></div>').join("")
+    : '<div style="font-size:14px;color:var(--faint);padding:8px 0">Tap ★ on a player when you draft him.</div>';
+}
+function render() { renderHeader(); renderChips(); renderSweepBar(); renderList(); renderTeam(); }
+
+// ---- events ----
+document.getElementById("search").addEventListener("input", e => { S.query = e.target.value; renderList(); });
+document.getElementById("undo").addEventListener("click", undo);
+document.getElementById("sweepundo").addEventListener("click", undo);
+document.getElementById("reset").addEventListener("click", doReset);
+document.getElementById("chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.pos) S.pos = b.dataset.pos;
+  if (b.dataset.view) S.view = b.dataset.view;
+  render();
+});
+document.getElementById("list").addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if (btn) {
+    const id = Number(btn.dataset.id);
+    if (btn.dataset.act === "taken") markTaken(id);
+    else if (btn.dataset.act === "mine") markMine(id);
+    else if (btn.dataset.act === "back") unmark(id);
+    if (S.view === "sweep") { S.query = ""; document.getElementById("search").value = ""; renderList(); renderSweepBar(); }
+    return;
+  }
+  const row = e.target.closest("[data-sweep]");
+  if (row) {
+    markTaken(Number(row.dataset.sweep));
+    S.query = ""; document.getElementById("search").value = "";
+    renderList(); renderSweepBar();
+  }
+});
+document.getElementById("teamtoggle").addEventListener("click", () => { S.teamOpen = !S.teamOpen; renderTeam(); });
+document.getElementById("teamlist").addEventListener("click", e => {
+  const btn = e.target.closest("[data-act='back']");
+  if (btn) unmark(Number(btn.dataset.id));
+});
+
+load();
+render();
+</script>
+</body>
+</html>
